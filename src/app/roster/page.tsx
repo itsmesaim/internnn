@@ -6,11 +6,11 @@ import type { EntryStatus } from '@/types'
 export const dynamic = 'force-dynamic'
 
 const CELL: Record<EntryStatus, [string, string]> = {
-  WORKING: ['W', 'bg-green-50 text-green-900'],
-  WEEKLY_OFF: ['WO', 'bg-gray-200 text-gray-700'],
-  LEAVE: ['L', 'bg-red-200 text-red-900'],
-  COMP_OFF: ['CO', 'bg-purple-200 text-purple-900'],
-  HOLIDAY: ['H', 'bg-blue-200 text-blue-900'],
+  WORKING: ['W', 'text-muted'],
+  WEEKLY_OFF: ['WO', 'bg-line font-semibold text-ink'],
+  LEAVE: ['L', 'bg-[#f6d5cf] font-semibold text-[#7a1f12]'],
+  COMP_OFF: ['CO', 'bg-[#e6dcf2] font-semibold text-[#47257a]'],
+  HOLIDAY: ['H', 'bg-[#d3e6f7] font-semibold text-[#0f4472]'],
 }
 
 export default async function RosterPage({ searchParams }: { searchParams: SearchParams }) {
@@ -36,12 +36,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Searc
   )
 
   const select = (name: string, label: string, value: string, options: [string, string][]) => (
-    <select
-      name={name}
-      aria-label={label}
-      defaultValue={value}
-      className="rounded border px-2 py-1"
-    >
+    <select name={name} aria-label={label} defaultValue={value} className="field">
       <option value="">All {label}</option>
       {options.map(([id, text]) => (
         <option key={id} value={id}>
@@ -52,14 +47,8 @@ export default async function RosterPage({ searchParams }: { searchParams: Searc
   )
 
   return (
-    <main className="p-4">
-      <Header
-        path="/roster"
-        month={period.value}
-        status={saved?.status}
-        errors={issues.filter((i) => i.severity === 'ERROR').length}
-        warnings={issues.filter((i) => i.severity === 'WARNING').length}
-      />
+    <main className="px-4 pb-8 sm:px-6">
+      <Header path="/roster" month={period.value} status={saved?.status} issues={issues} />
       <form method="get" className="mb-3 flex flex-wrap gap-2 text-sm">
         <input type="hidden" name="month" value={period.value} />
         {select(
@@ -86,28 +75,34 @@ export default async function RosterPage({ searchParams }: { searchParams: Searc
           employee,
           data.employees.map((e) => [e.id, e.name]),
         )}
-        <button className="rounded border px-3 py-1">Filter</button>
+        <button className="button">Apply filters</button>
       </form>
 
       {!saved ? (
-        <p className="text-gray-600">No roster for this month yet. Select Generate roster.</p>
+        <p className="text-muted">No roster for this month yet. Select Generate roster.</p>
       ) : (
         <>
-          <p className="mb-2 text-xs text-gray-600">
-            W working · WO weekly off · L leave · CO comp-off · H holiday · +n backup cover
-          </p>
-          <div className="max-h-[70vh] overflow-auto border">
-            <table className="border-collapse text-xs">
+          <ul className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            {Object.entries(CELL).map(([name, [short, color]]) => (
+              <li key={name} className="flex items-center gap-1">
+                <span className={`w-7 rounded-sm text-center ${color}`}>{short}</span>
+                {name.toLowerCase().replace('_', ' ')}
+              </li>
+            ))}
+            <li>+1 means covering another process (hover to see which)</li>
+          </ul>
+          <div className="board">
+            <table>
               <thead>
                 <tr>
-                  <th className="sticky left-0 top-0 z-20 bg-white p-2 text-left">Employee</th>
+                  <th>Employee</th>
                   {dates.map((d) => (
-                    <th key={d} className="sticky top-0 z-10 min-w-8 border bg-white p-1">
+                    <th key={d} className={weekday(d) === 0 ? 'rest' : ''}>
                       {Number(d.slice(8))}
-                      <div className="font-normal text-gray-500">{'SMTWTFS'[weekday(d)]}</div>
+                      <div className="font-normal text-muted">{'SMTWTFS'[weekday(d)]}</div>
                     </th>
                   ))}
-                  <th className="sticky top-0 border bg-white p-1">Days worked</th>
+                  <th>Days worked</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,9 +118,9 @@ export default async function RosterPage({ searchParams }: { searchParams: Searc
                   )
                   return (
                     <tr key={person.id}>
-                      <th className="sticky left-0 whitespace-nowrap border bg-white px-2 text-left">
+                      <th>
                         {person.name}
-                        <span className="ml-2 font-normal text-gray-500">
+                        <span className="ml-2 font-normal text-muted">
                           {brands.map((id) => brandName.get(id)).join(', ') || 'backup'}
                         </span>
                       </th>
@@ -142,13 +137,13 @@ export default async function RosterPage({ searchParams }: { searchParams: Searc
                           })
                           .join('\n')
                         return (
-                          <td key={d} title={title} className={`border text-center ${color}`}>
+                          <td key={d} title={title} className={color}>
                             {text}
                             {covers.length > 0 && <sup>+{covers.length}</sup>}
                           </td>
                         )
                       })}
-                      <td className="border text-center">
+                      <td>
                         {
                           dates.filter((d) => entries.get(key(person.id, d))?.status === 'WORKING')
                             .length

@@ -1,18 +1,27 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from 'next/font/google'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const sans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+})
+const narrow = IBM_Plex_Sans_Condensed({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-narrow',
+})
 
 export const metadata: Metadata = {
-  title: 'Smart Roster Management System',
-  description: 'Roster management for Datastraw internship assessment',
+  title: 'Roster Management',
+  description: 'Monthly rosters and coverage for brand operations teams',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={inter.className}>{children}</body>
+      <body className={`${sans.variable} ${narrow.variable} font-sans`}>{children}</body>
     </html>
   )
 }

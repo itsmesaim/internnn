@@ -168,12 +168,14 @@ export function validate(data: ValidationInput, roster: Roster): Issue[] {
   }
 
   for (const cover of roster.covers) {
+    const process = data.processes.find((p) => p.id === cover.processId)
+    const brand = data.brands.find((b) => b.id === process?.brandId)
     warn({
       code: 'BACKUP_USED',
       date: cover.date,
       employeeId: cover.employeeId,
       processId: cover.processId,
-      message: `Backup ${nameOf(cover.employeeId)} used on ${cover.date}`,
+      message: `${nameOf(cover.employeeId)} covers ${brand?.name} ${process?.type} on ${cover.date}`,
     })
   }
 

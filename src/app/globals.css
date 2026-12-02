@@ -1,3 +1,50 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+@layer components {
+  .field {
+    @apply rounded border border-line bg-white px-2 py-1.5;
+  }
+  .button {
+    @apply rounded border border-line bg-white px-3 py-1.5 font-medium hover:bg-mist;
+  }
+  .button-main {
+    @apply rounded border border-brand bg-brand px-3 py-1.5 font-medium text-white hover:bg-ink;
+  }
+  /* Roster and coverage share one grid. */
+  .board {
+    @apply max-h-[70vh] overflow-auto rounded border border-line;
+  }
+  .board table {
+    @apply w-full border-separate border-spacing-0 font-narrow text-[13px] tabular-nums;
+  }
+  .board th,
+  .board td {
+    @apply h-8 border-b border-r border-line text-center;
+  }
+  .board thead th {
+    @apply sticky top-0 z-10 min-w-9 bg-mist px-1 py-1 font-semibold;
+  }
+  .board tbody th {
+    @apply sticky left-0 whitespace-nowrap bg-white px-3 text-left font-semibold;
+  }
+  .board thead th:first-child {
+    @apply left-0 z-20 px-3 text-left;
+  }
+  .board thead th.rest {
+    @apply bg-line;
+  }
+  .board tbody tr:hover th {
+    @apply bg-mist;
+  }
+}
