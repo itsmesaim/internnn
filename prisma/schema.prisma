@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CalendarType {
+  ALL_DAYS
+  HOLIDAYS_OFF
+  SUNDAYS_AND_HOLIDAYS_OFF
+}
+
+enum LeaveType {
+  PLANNED
+  COMP_OFF
+  UNAVAILABLE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RosterStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EntryStatus {
+  WORKING
+  WEEKLY_OFF
+  LEAVE
+  COMP_OFF
+  HOLIDAY
+}
+
+enum AssignmentRole {
+  PRIMARY
+  BACKUP
+}
+
+enum IssueSeverity {
+  ERROR
+  WARNING
+}
+
+model Pod {
+  id        String     @id @default(cuid())
+  name      String
+  leadId    String?
+  lead      Employee?  @relation("PodLead", fields: [leadId], references: [id])
+  employees Employee[]
+  brands    Brand[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("pods")
+}
+
+model Employee {
+  id              String        @id @default(cuid())
+  name            String
+  email           String        @unique
+  podId           String
+  pod             Pod           @relation(fields: [podId], references: [id])
+  ledPods         Pod[]         @relation("PodLead")
+  weeklyOffDay    Int // 0=Sunday, 6=Saturday
+  preferredOffDay Int?
+  maxBrandsPerDay Int           @default(2)
+  active          Boolean       @default(true)
+  assignments     Assignment[]
+  leaves          Leave[]
+  rosterEntries   RosterEntry[]
+  covers          Cover[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("employees")
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String
+  podId     String
+  pod       Pod       @relation(fields: [podId], references: [id])
+  processes Process[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("brands")
+}
+
+model Process {
+  id          String       @id @default(cuid())
+  brandId     String
+  brand       Brand        @relation(fields: [brandId], references: [id])
+  type        String // CS, ACC, RETENTION, NDR, OTHER
+  calendar    CalendarType
+  minStaff    Int[] // 7 values, one per weekday (0=Sunday)
+  assignments Assignment[]
+  covers      Cover[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("processes")
+}
+
+model Assignment {
+  id         String         @id @default(cuid())
+  employeeId String
+  employee   Employee       @relation(fields: [employeeId], references: [id])
+  processId  String
+  process    Process        @relation(fields: [processId], references: [id])
+  role       AssignmentRole
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([employeeId, processId])
+  @@map("assignments")
+}
+
+model Leave {
+  id         String      @id @default(cuid())
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id])
+  date       DateTime    @db.Date
+  type       LeaveType
+  status     LeaveStatus @default(PENDING)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@map("leaves")
+}
+
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([date])
+  @@map("holidays")
+}
+
+model Roster {
+  id        String        @id @default(cuid())
+  month     Int // 1-12
+  year      Int
+  status    RosterStatus  @default(DRAFT)
+  entries   RosterEntry[]
+  covers    Cover[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([month, year])
+  @@map("rosters")
+}
+
+model RosterEntry {
+  id         String      @id @default(cuid())
+  rosterId   String
+  roster     Roster      @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id])
+  date       DateTime    @db.Date
+  status     EntryStatus
+  manual     Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([rosterId, employeeId, date])
+  @@map("roster_entries")
+}
+
+model Cover {
+  id         String   @id @default(cuid())
+  rosterId   String
+  roster     Roster   @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  processId  String
+  process    Process  @relation(fields: [processId], references: [id])
+  manual     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([rosterId, date, employeeId, processId])
+  @@map("covers")
+}
