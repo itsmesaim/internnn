@@ -1,16 +1,17 @@
-import Link from 'next/link'
-import { generateRosterAction } from '@/app/actions'
+import { generateRosterAction, publishRosterAction, updateForRulesAction } from '@/app/actions'
 import type { Issue } from '@/types'
 import { MonthStrip } from './month-strip'
 import { SubmitButton } from './submit-button'
+import { Tabs } from './tabs'
 
-const TABS = [
-  ['/roster', 'Roster'],
-  ['/coverage', 'Coverage'],
-  ['/issues', 'Issues'],
-]
-
-export function Header(props: { path: string; month: string; status?: string; issues: Issue[] }) {
+export function Header(props: {
+  path: string
+  month: string
+  status?: string
+  issues: Issue[]
+  pending: { days: number; coversAdded: number; coversRemoved: number } | null
+}) {
+  const { pending } = props
   const errors = props.issues.filter((i) => i.severity === 'ERROR').length
   const warnings = props.issues.length - errors
   const title = new Date(`${props.month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -21,24 +22,11 @@ export function Header(props: { path: string; month: string; status?: string; is
 
   return (
     <header className="mb-5 space-y-4">
-      <nav className="-mx-4 flex gap-1 border-b border-line px-4 text-sm sm:-mx-6 sm:px-6">
-        {TABS.map(([href, label]) => (
-          <Link
-            key={href}
-            href={`${href}?month=${props.month}`}
-            aria-current={props.path === href ? 'page' : undefined}
-            className={`border-b-2 px-3 py-3 font-medium ${
-              props.path === href ? 'border-brand text-ink' : 'border-transparent text-muted'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs current={props.path} month={props.month} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <p className="text-sm text-muted">
             {!props.status ? (
               'No roster yet'
@@ -71,8 +59,48 @@ export function Header(props: { path: string; month: string; status?: string; is
               busy="Generating roster"
             />
           </form>
+          {props.status === 'DRAFT' && (
+            <form action={publishRosterAction}>
+              <input type="hidden" name="month" value={props.month} />
+              <button
+                className="button disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={errors > 0}
+                title={errors > 0 ? 'Resolve all errors before publishing' : undefined}
+              >
+                Publish
+              </button>
+            </form>
+          )}
         </div>
       </div>
+
+      {pending && pending.days + pending.coversAdded + pending.coversRemoved > 0 && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-caution bg-[#fff6e0] px-5 py-3"
+        >
+          <div className="text-sm">
+            <p className="text-base font-semibold">This roster is out of date</p>
+            <p>
+              Rules, assignments or holidays changed. Updating changes {pending.days} day entries,
+              adds {pending.coversAdded} backup covers and removes {pending.coversRemoved}. Weekly
+              offs and manual edits stay.
+            </p>
+          </div>
+          <form action={updateForRulesAction}>
+            <input type="hidden" name="month" value={props.month} />
+            <SubmitButton label="Update roster" busy="Updating roster" />
+          </form>
+        </div>
+      )}
+
+      {props.status && (
+        <div className="text-right text-sm">
+          <a href={`/export?month=${props.month}`} className="text-brand underline">
+            Export CSV
+          </a>
+        </div>
+      )}
 
       {props.status && <MonthStrip month={props.month} issues={props.issues} />}
     </header>

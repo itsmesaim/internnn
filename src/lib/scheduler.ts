@@ -27,7 +27,7 @@ export interface Locked {
  * Greedy, fewest backups first. This can miss a valid matching when backups are
  * very tight (the gap is then reported, never hidden). Use bipartite matching if that happens.
  */
-function coverDay(
+export function coverDay(
   data: ValidationInput,
   entries: Map<string, Entry>,
   locked: Cover[],
@@ -73,6 +73,18 @@ function coverDay(
   return { covers: added, shortfall }
 }
 
+/** Status before weekly offs: leave, comp-off, holiday or working. */
+export function baseStatus(data: ValidationInput, employeeId: string, date: string): EntryStatus {
+  const leave = approvedLeave(data, employeeId, date)
+  if (leave) return leave.type === 'COMP_OFF' ? 'COMP_OFF' : 'LEAVE'
+  // Pure backups (no primary process) stay working, so 365-day brands can be covered.
+  const own = primaryProcesses(data, employeeId)
+  const holiday = data.holidays.some((h) => h.date === date)
+  return holiday && own.length > 0 && !own.some((p) => operates(data, p, date))
+    ? 'HOLIDAY'
+    : 'WORKING'
+}
+
 export function generateRoster(
   data: ValidationInput,
   month: number,
@@ -86,19 +98,9 @@ export function generateRoster(
 
   // 1. Leave, comp-off and non-operating holidays. Everything else starts as WORKING.
   for (const person of people) {
-    const own = primaryProcesses(data, person.id)
     for (const date of dates) {
-      const leave = approvedLeave(data, person.id, date)
-      let status: EntryStatus = 'WORKING'
-      if (leave) status = leave.type === 'COMP_OFF' ? 'COMP_OFF' : 'LEAVE'
-      // Pure backups (no primary process) stay working, so 365-day brands can be covered.
-      else if (
-        own.length > 0 &&
-        data.holidays.some((h) => h.date === date) &&
-        !own.some((p) => operates(data, p, date))
-      )
-        status = 'HOLIDAY'
       const id = key(person.id, date)
+      const status = baseStatus(data, person.id, date)
       entries.set(id, manual.get(id) ?? { employeeId: person.id, date, status, manual: false })
     }
   }

@@ -33,15 +33,22 @@ function IssueList({ title, issues }: { title: string; issues: Issue[] }) {
   )
 }
 
-export default async function IssuesPage({ searchParams }: { searchParams: SearchParams }) {
-  const { period, saved, issues } = await loadPage(searchParams)
+export default async function IssuesPage(props: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams
+  const { period, saved, issues, pending } = await loadPage(searchParams)
   const sorted = [...issues].sort((a, b) => a.date.localeCompare(b.date))
   const errors = sorted.filter((i) => i.severity === 'ERROR')
   const warnings = sorted.filter((i) => i.severity === 'WARNING')
 
   return (
     <main className="px-4 pb-8 sm:px-6">
-      <Header path="/issues" month={period.value} status={saved?.status} issues={issues} />
+      <Header
+        path="/issues"
+        month={period.value}
+        status={saved?.status}
+        issues={issues}
+        pending={pending}
+      />
       {!saved ? (
         <p className="text-muted">No roster for this month yet. Select Generate roster.</p>
       ) : (

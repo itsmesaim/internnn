@@ -1,18 +1,25 @@
+import { DayHeads } from '@/components/day-heads'
 import { Header } from '@/components/header'
 import { loadPage, type SearchParams } from '@/lib/page-data'
-import { entryMap, monthDates, requiredStaff, staffOn, weekday } from '@/lib/rules'
+import { entryMap, monthDates, processLabel, requiredStaff, staffOn } from '@/lib/rules'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CoveragePage({ searchParams }: { searchParams: SearchParams }) {
-  const { period, data, saved, issues } = await loadPage(searchParams)
+export default async function CoveragePage(props: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams
+  const { period, data, saved, issues, pending } = await loadPage(searchParams)
   const dates = monthDates(period.month, period.year)
   const entries = entryMap(saved?.roster.entries ?? [])
-  const brandName = new Map(data.brands.map((b) => [b.id, b.name]))
 
   return (
     <main className="px-4 pb-8 sm:px-6">
-      <Header path="/coverage" month={period.value} status={saved?.status} issues={issues} />
+      <Header
+        path="/coverage"
+        month={period.value}
+        status={saved?.status}
+        issues={issues}
+        pending={pending}
+      />
       {!saved ? (
         <p className="text-muted">No roster for this month yet. Select Generate roster.</p>
       ) : (
@@ -26,20 +33,13 @@ export default async function CoveragePage({ searchParams }: { searchParams: Sea
               <thead>
                 <tr>
                   <th>Brand / process</th>
-                  {dates.map((d) => (
-                    <th key={d} className={weekday(d) === 0 ? 'rest' : ''}>
-                      {Number(d.slice(8))}
-                      <div className="font-normal text-muted">{'SMTWTFS'[weekday(d)]}</div>
-                    </th>
-                  ))}
+                  <DayHeads dates={dates} />
                 </tr>
               </thead>
               <tbody>
                 {data.processes.map((p) => (
                   <tr key={p.id}>
-                    <th>
-                      {brandName.get(p.brandId)} {p.type}
-                    </th>
+                    <th>{processLabel(data, p.id)}</th>
                     {dates.map((d) => {
                       const required = requiredStaff(data, p, d)
                       const staff = staffOn(data, entries, saved.roster.covers, p.id, d)

@@ -1,7 +1,25 @@
 // Date helpers and the rules shared by the scheduler and the validator.
-import type { Cover, Entry, ProcessInput, ValidationInput } from '@/types'
+import type { Cover, Entry, EntryStatus, ProcessInput, ValidationInput } from '@/types'
 
 const DAY_MS = 86_400_000
+
+export const iso = (date: Date) => date.toISOString().slice(0, 10)
+export const day = (date: string) => new Date(`${date}T00:00:00Z`)
+
+/** "Brand CS", the way a process is named everywhere. */
+export function processLabel(data: ValidationInput, processId: string): string {
+  const process = data.processes.find((p) => p.id === processId)
+  const brand = data.brands.find((b) => b.id === process?.brandId)
+  return `${brand?.name} ${process?.type}`
+}
+
+export const STATUS_NAMES: Record<EntryStatus, string> = {
+  WORKING: 'Working',
+  WEEKLY_OFF: 'Weekly off',
+  LEAVE: 'Leave',
+  COMP_OFF: 'Comp off',
+  HOLIDAY: 'Holiday',
+}
 
 export const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay()
 

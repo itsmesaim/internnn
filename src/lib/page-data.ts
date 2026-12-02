@@ -1,4 +1,5 @@
 // Shared loader for the three roster pages.
+import { pendingUpdate } from './changes'
 import { DEMO_MONTH, DEMO_YEAR } from './seed-data'
 import { loadData, loadRoster } from './repo'
 import { validate } from './validator'
@@ -20,5 +21,6 @@ export async function loadPage(params: SearchParams) {
   ])
   // Issues are computed on read, so they always match the current rules.
   const issues = saved ? validate(data, saved.roster) : []
-  return { period, data, pods, saved, issues }
+  const pending = saved ? pendingUpdate(data, saved.roster) : null
+  return { period, data, pods, saved, issues, pending }
 }

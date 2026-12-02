@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-white text-ink antialiased;
+    @apply bg-[#f6f8f8] text-ink antialiased;
   }
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-brand;
@@ -13,17 +13,17 @@
 
 @layer components {
   .field {
-    @apply rounded border border-line bg-white px-2 py-1.5;
+    @apply rounded-md border border-line bg-white px-2.5 py-1.5 shadow-sm;
   }
   .button {
-    @apply rounded border border-line bg-white px-3 py-1.5 font-medium hover:bg-mist;
+    @apply rounded-md border border-line bg-white px-3 py-1.5 font-medium shadow-sm transition-colors hover:bg-mist;
   }
   .button-main {
-    @apply rounded border border-brand bg-brand px-3 py-1.5 font-medium text-white hover:bg-ink;
+    @apply rounded-md border border-brand bg-brand px-3 py-1.5 font-medium text-white shadow-sm transition-colors hover:bg-ink;
   }
   /* Roster and coverage share one grid. */
   .board {
-    @apply max-h-[70vh] overflow-auto rounded border border-line;
+    @apply max-h-[70vh] overflow-auto rounded-xl border border-line bg-white shadow-sm;
   }
   .board table {
     @apply w-full border-separate border-spacing-0 font-narrow text-[13px] tabular-nums;
@@ -43,6 +43,17 @@
   }
   .board thead th.rest {
     @apply bg-line;
+  }
+  .board thead th.gap-day,
+  .board thead th.gap-day div {
+    @apply bg-gap text-white;
+  }
+  /* The cell that causes an error. Scroll margins keep it clear of the sticky headings. */
+  .board td.problem {
+    @apply scroll-mb-8 scroll-ml-52 scroll-mt-16 bg-gap font-semibold text-white outline outline-2 -outline-offset-2 outline-[#7a1f12];
+  }
+  .board td.problem:target {
+    @apply outline-4 outline-ink;
   }
   .board tbody tr:hover th {
     @apply bg-mist;

@@ -8,6 +8,7 @@ import {
   key,
   monthDates,
   monthWeeks,
+  processLabel,
   requiredStaff,
   staffOn,
   weekday,
@@ -45,7 +46,6 @@ export function validate(data: ValidationInput, roster: Roster): Issue[] {
 
   // Hard: minimum staffing.
   for (const process of data.processes) {
-    const brand = data.brands.find((b) => b.id === process.brandId)
     for (const date of dates) {
       const required = requiredStaff(data, process, date)
       const actual = staffOn(data, entries, roster.covers, process.id, date).size
@@ -64,7 +64,7 @@ export function validate(data: ValidationInput, roster: Roster): Issue[] {
           date,
           brandId: process.brandId,
           processId: process.id,
-          message: `${brand?.name} ${process.type} needs ${required} on ${date}, has ${actual}${
+          message: `${processLabel(data, process.id)} needs ${required} on ${date}, has ${actual}${
             away.length ? `: ${away.join(', ')}` : ''
           }`,
         },
@@ -168,14 +168,12 @@ export function validate(data: ValidationInput, roster: Roster): Issue[] {
   }
 
   for (const cover of roster.covers) {
-    const process = data.processes.find((p) => p.id === cover.processId)
-    const brand = data.brands.find((b) => b.id === process?.brandId)
     warn({
       code: 'BACKUP_USED',
       date: cover.date,
       employeeId: cover.employeeId,
       processId: cover.processId,
-      message: `${nameOf(cover.employeeId)} covers ${brand?.name} ${process?.type} on ${cover.date}`,
+      message: `${nameOf(cover.employeeId)} covers ${processLabel(data, cover.processId)} on ${cover.date}`,
     })
   }
 

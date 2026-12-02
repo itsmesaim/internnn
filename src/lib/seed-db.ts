@@ -1,10 +1,10 @@
 // Wipes every table and loads the demo data. Used by prisma/seed.ts and the demo reset.
 import type { PrismaClient } from '@prisma/client'
+import { day } from './rules'
 import { PODS, demoData } from './seed-data'
 
 export async function seedDatabase(db: PrismaClient): Promise<void> {
   const data = demoData()
-  const day = (date: string) => new Date(`${date}T00:00:00Z`)
 
   await db.$transaction(
     async (tx) => {

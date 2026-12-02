@@ -2,4 +2,7 @@
 node_modules
 package-lock.json
 docs
-*.md
+docs/*.md
+README.md
+ROSTER_MANAGEMENT_SYSTEM.md
+PDF_CONTENT.md

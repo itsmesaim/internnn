@@ -1,11 +1,10 @@
 // Database access. Converts Prisma rows to the pure shapes the scheduler uses.
 import type { Roster, ValidationInput } from '@/types'
 import { db } from './db'
-import { monthDates } from './rules'
+import { applyRuleChanges } from './changes'
+import { day, iso, monthDates } from './rules'
+import { validate } from './validator'
 import { generateRoster } from './scheduler'
-
-const iso = (date: Date) => date.toISOString().slice(0, 10)
-const day = (date: string) => new Date(`${date}T00:00:00Z`)
 
 export async function loadData(month: number, year: number) {
   const previous = month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year }
@@ -67,6 +66,10 @@ export async function generateAndSave(month: number, year: number) {
     covers: existing?.roster.covers.filter((c) => c.manual && dates.has(c.date)) ?? [],
   })
 
+  await replaceRoster(month, year, roster)
+}
+
+async function replaceRoster(month: number, year: number, roster: Roster) {
   await db.$transaction(
     async (tx) => {
       const { id } = await tx.roster.upsert({
@@ -85,4 +88,34 @@ export async function generateAndSave(month: number, year: number) {
     },
     { maxWait: 10_000, timeout: 60_000 },
   )
+}
+
+/** Save one date of a changed roster. Any change returns the roster to draft. */
+export async function saveDate(rosterId: string, roster: Roster, date: string) {
+  const entries = roster.entries.filter((e) => e.date === date)
+  const covers = roster.covers.filter((c) => c.date === date)
+  const where = { rosterId, date: day(date) }
+  await db.$transaction([
+    db.rosterEntry.deleteMany({ where }),
+    db.cover.deleteMany({ where }),
+    db.rosterEntry.createMany({ data: entries.map((e) => ({ ...e, ...where })) }),
+    db.cover.createMany({ data: covers.map((c) => ({ ...c, ...where })) }),
+    db.roster.update({ where: { id: rosterId }, data: { status: 'DRAFT' } }),
+  ])
+}
+
+/** Publish only when the current rules find no errors. */
+export async function publishRoster(month: number, year: number) {
+  const [{ data }, saved] = await Promise.all([loadData(month, year), loadRoster(month, year)])
+  if (!saved) throw new Error('Generate a roster before publishing.')
+  if (validate(data, saved.roster).some((i) => i.severity === 'ERROR')) {
+    throw new Error('Resolve all errors before publishing.')
+  }
+  await db.roster.update({ where: { id: saved.id }, data: { status: 'PUBLISHED' } })
+}
+
+export async function updateForRules(month: number, year: number) {
+  const [{ data }, saved] = await Promise.all([loadData(month, year), loadRoster(month, year)])
+  if (!saved) throw new Error('Generate a roster first.')
+  await replaceRoster(month, year, applyRuleChanges(data, saved.roster))
 }

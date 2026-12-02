@@ -43,11 +43,6 @@ enum AssignmentRole {
   BACKUP
 }
 
-enum IssueSeverity {
-  ERROR
-  WARNING
-}
-
 model Pod {
   id        String     @id @default(cuid())
   name      String
